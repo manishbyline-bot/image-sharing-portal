@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  # Frontend (React App)
+  image-portal-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: image-portal-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - image-portal-backend
+    environment:
+      - REACT_APP_API_URL=http://localhost:3001/api
+    restart: unless-stopped
+    networks:
+      - image-portal-network
+
+  # Backend (Node.js API)
+  image-portal-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: image-portal-backend
+    ports:
+      - "3001:3001"
+    volumes:
+      - /volume1/ImageLibrary:/app/storage  # Mount your NAS storage
+      - /volume1/docker/image-portal/data:/app/data  # Database persistence
+      - /volume1/docker/image-portal/backups:/app/backups  # Backup storage
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - FRONTEND_URL=http://localhost:3000
+      - JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
+      - DATABASE_PATH=/app/data/imageportal.db
+      - NAS_STORAGE_PATH=/app/storage
+      - DEFAULT_ADMIN_PASSWORD=admin123
+    restart: unless-stopped
+    networks:
+      - image-portal-network
+
+networks:
+  image-portal-network:
+    driver: bridge
